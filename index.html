@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>📦 Sistema de Inventario</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0F1117;
+  --surface: #1A1D27;
+  --surface2: #22263A;
+  --border: #2E3350;
+  --accent: #00E5A0;
+  --accent2: #FF6B6B;
+  --accent3: #FFB347;
+  --text: #E8EAF6;
+  --text2: #8B90B0;
+  --entrada: #00E5A0;
+  --salida: #FF6B6B;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Syne', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  background-image: radial-gradient(ellipse at 80% 0%, rgba(0,229,160,0.06) 0%, transparent 50%),
+    radial-gradient(ellipse at 0% 100%, rgba(255,107,107,0.05) 0%, transparent 50%);
+}
+
+/* HEADER */
+.header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 18px 30px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  backdrop-filter: blur(10px);
+}
+.logo { font-size: 1.3rem; font-weight: 800; letter-spacing: -0.5px; }
+.logo span { color: var(--accent); }
+.header-right { display: flex; gap: 10px; align-items: center; }
+.badge-date { font-family: 'DM Mono', monospace; font-size: 0.75rem; color: var(--text2); background: var(--surface2); padding: 5px 12px; border-radius: 20px; border: 1px solid var(--border); }
+
+/* LAYOUT */
+.layout { display: grid; grid-template-columns: 280px 1fr; min-height: calc(100vh - 61px); }
+
+/* SIDEBAR */
+.sidebar {
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  padding: 20px 0;
+  position: sticky;
+  top: 61px;
+  height: calc(100vh - 61px);
+  overflow-y: auto;
+}
+.sidebar-title { font-size: 0.7rem; letter-spacing: 2px; color: var(--text2); padding: 0 20px 10px; text-transform: uppercase; }
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 11px 20px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  color: var(--text2);
+  transition: all 0.2s;
+  border-left: 3px solid transparent;
+}
+.nav-item:hover { background: var(--surface2); color: var(--text); }
+.nav-item.active { background: rgba(0,229,160,0.08); color: var(--accent); border-left-color: var(--accent); }
+.nav-item .icon { font-size: 1.1rem; width: 22px; text-align: center; }
+.nav-divider { height: 1px; background: var(--border); margin: 12px 20px; }
+
+/* MAIN */
+.main { padding: 28px; overflow-y: auto; }
+
+/* TABS */
+.view { display: none; }
+.view.active { display: block; animation: fadeIn 0.3s ease; }
+@keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+/* STATS */
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 28px; }
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.2s;
+}
+.stat-card:hover { transform: translateY(-2px); }
+.stat-card::before { content:''; position:absolute; top:0;right:0;width:80px;height:80px; border-radius:50%; opacity:0.07; transform:translate(20px,-20px); }
+.stat-card.green::before { background:var(--accent); }
+.stat-card.red::before { background:var(--accent2); }
+.stat-card.yellow::before { background:var(--accent3); }
+.stat-card.blue::before { background:#6B9FFF; }
+.stat-label { font-size: 0.72rem; letter-spacing: 1.5px; color: var(--text2); text-transform: uppercase; margin-bottom: 8px; }
+.stat-value { font-size: 2rem; font-weight: 800; line-height: 1; }
+.stat-value.green { color: var(--accent); }
+.stat-value.red { color: var(--accent2); }
+.stat-value.yellow { color: var(--accent3); }
+.stat-value.blue { color: #6B9FFF; }
+.stat-sub { font-size: 0.75rem; color: var(--text2); margin-top: 4px; }
+
+/* SECTION TITLE */
+.section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.section-title { font-size: 1.1rem; font-weight: 700; }
+.section-title span { color: var(--accent); }
+
+/* FORM */
+.form-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 24px;
+  margin-bottom: 24px;
+}
+.form-title { font-size: 1rem; font-weight: 700; margin-bottom: 18px; display: flex; align-items: center; gap: 8px; }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+.form-group { display: flex; flex-direction: column; gap: 6px; }
+.form-group label { font-size: 0.75rem; color: var(--text2); letter-spacing: 0.5px; text-transform: uppercase; }
+.form-control {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 14px;
+  color: var(--text);
+  font-family: 'Syne', sans-serif;
+  font-size: 0.9rem;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.form-control:focus { border-color: var(--accent); }
+.form-control option { background: var(--surface2); }
+.tipo-btns { display: flex; gap: 8px; }
+.tipo-btn {
+  flex: 1; padding: 10px; border-radius: 8px;
+  border: 2px solid var(--border);
+  background: var(--surface2);
+  color: var(--text2);
+  cursor: pointer;
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: 0.85rem;
+  transition: all 0.2s;
+  text-align: center;
+}
+.tipo-btn.entrada.active { border-color: var(--entrada); color: var(--entrada); background: rgba(0,229,160,0.1); }
+.tipo-btn.salida.active  { border-color: var(--salida);  color: var(--salida);  background: rgba(255,107,107,0.1); }
+.tipo-btn:hover { border-color: var(--text2); }
+
+.btn-submit {
+  margin-top: 18px;
+  width: 100%;
+  padding: 13px;
+  background: var(--accent);
+  color: #0F1117;
+  border: none;
+  border-radius: 10px;
+  font-family: 'Syne', sans-serif;
+  font-weight: 800;
+  font-size: 1rem;
+  cursor: pointer;
+  letter-spacing: 0.5px;
+  transition: all 0.2s;
+}
+.btn-submit:hover { transform: scale(1.01); filter: brightness(1.1); }
+
+/* TABLE */
+.table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+.table-toolbar { padding: 14px 18px; display: flex; gap: 10px; align-items: center; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.search-input {
+  background: var(--surface2); border: 1px solid var(--border); border-radius: 8px;
+  padding: 8px 14px; color: var(--text); font-family: 'Syne', sans-serif; font-size: 0.85rem;
+  outline: none; width: 220px;
+}
+.search-input:focus { border-color: var(--accent); }
+.filter-btn {
+  padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--surface2); color: var(--text2); cursor: pointer;
+  font-family: 'Syne', sans-serif; font-size: 0.8rem; transition: all 0.2s;
+}
+.filter-btn.active { background: rgba(0,229,160,0.1); border-color: var(--accent); color: var(--accent); }
+.filter-btn:hover { border-color: var(--text2); color: var(--text); }
+.ml-auto { margin-left: auto; }
+.btn-export {
+  padding: 8px 18px; border-radius: 8px;
+  background: var(--accent3); color: #0F1117;
+  border: none; cursor: pointer;
+  font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.85rem;
+  transition: all 0.2s;
+}
+.btn-export:hover { filter: brightness(1.1); transform: scale(1.02); }
+
+table { width: 100%; border-collapse: collapse; }
+thead th {
+  padding: 12px 16px;
+  text-align: left;
+  font-size: 0.7rem;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--text2);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+tbody tr { border-bottom: 1px solid rgba(46,51,80,0.5); transition: background 0.15s; }
+tbody tr:hover { background: var(--surface2); }
+tbody tr:last-child { border-bottom: none; }
+td { padding: 12px 16px; font-size: 0.88rem; font-family: 'DM Mono', monospace; }
+td.product-name { font-family: 'Syne', sans-serif; font-weight: 600; }
+.tag {
+  display: inline-block; padding: 3px 10px; border-radius: 20px;
+  font-size: 0.72rem; font-weight: 700; letter-spacing: 0.5px;
+}
+.tag.entrada { background: rgba(0,229,160,0.15); color: var(--entrada); }
+.tag.salida  { background: rgba(255,107,107,0.15); color: var(--salida); }
+.tag.comida  { background: rgba(107,159,255,0.15); color: #6B9FFF; }
+.tag.cerveza { background: rgba(255,179,71,0.15);  color: var(--accent3); }
+.qty-pos { color: var(--entrada); font-weight: 700; }
+.qty-neg { color: var(--salida);  font-weight: 700; }
+.empty-state { text-align: center; padding: 50px; color: var(--text2); }
+.empty-state .big { font-size: 2.5rem; margin-bottom: 10px; }
+.delete-btn {
+  background: none; border: none; cursor: pointer; color: var(--text2);
+  font-size: 1rem; padding: 4px 8px; border-radius: 6px; transition: all 0.2s;
+}
+.delete-btn:hover { background: rgba(255,107,107,0.15); color: var(--accent2); }
+
+/* STOCK VIEW */
+.stock-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.stock-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  transition: all 0.2s;
+  cursor: default;
+}
+.stock-card:hover { transform: translateY(-2px); border-color: rgba(0,229,160,0.3); }
+.stock-card.low { border-color: rgba(255,107,107,0.4); }
+.stock-card.zero { border-color: var(--accent2); background: rgba(255,107,107,0.05); }
+.stock-name { font-size: 0.9rem; font-weight: 700; margin-bottom: 4px; }
+.stock-cat { font-size: 0.7rem; color: var(--text2); margin-bottom: 12px; text-transform: uppercase; letter-spacing: 1px; }
+.stock-qty { font-size: 1.8rem; font-weight: 800; line-height: 1; }
+.stock-qty.ok { color: var(--accent); }
+.stock-qty.low { color: var(--accent3); }
+.stock-qty.zero { color: var(--accent2); }
+.stock-unit { font-size: 0.72rem; color: var(--text2); margin-top: 4px; }
+.stock-bar-wrap { margin-top: 10px; background: var(--surface2); border-radius: 4px; height: 4px; overflow: hidden; }
+.stock-bar { height: 100%; border-radius: 4px; transition: width 0.5s ease; }
+
+/* Toast */
+.toast {
+  position: fixed; bottom: 30px; right: 30px;
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  padding: 12px 22px;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 0.9rem;
+  z-index: 999;
+  transform: translateY(80px);
+  opacity: 0;
+  transition: all 0.35s cubic-bezier(.34,1.56,.64,1);
+  box-shadow: 0 8px 30px rgba(0,229,160,0.2);
+}
+.toast.show { transform: translateY(0); opacity: 1; }
+.toast.error { border-color: var(--accent2); color: var(--accent2); box-shadow: 0 8px 30px rgba(255,107,107,0.2); }
+
+@media(max-width:700px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidebar { position: relative; height: auto; top: 0; display: flex; overflow-x: auto; padding: 10px 0; border-right: none; border-bottom: 1px solid var(--border); }
+  .nav-item { white-space: nowrap; border-left: none; border-bottom: 3px solid transparent; }
+  .nav-item.active { border-left-color: transparent; border-bottom-color: var(--accent); }
+  .sidebar-title, .nav-divider { display: none; }
+  .main { padding: 16px; }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">📦 Inv<span>entario</span>Pro</div>
+  <div class="header-right">
+    <div class="badge-date" id="fecha-header"></div>
+  </div>
+</div>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-title">Menú</div>
+    <div class="nav-item active" onclick="showView('dashboard')"><span class="icon">📊</span> Dashboard</div>
+    <div class="nav-item" onclick="showView('registrar')"><span class="icon">✏️</span> Registrar Movimiento</div>
+    <div class="nav-divider"></div>
+    <div class="nav-item" onclick="showView('historial')"><span class="icon">📋</span> Historial</div>
+    <div class="nav-item" onclick="showView('stock')"><span class="icon">🗃️</span> Stock Actual</div>
+    <div class="nav-divider"></div>
+    <div class="nav-item" onclick="exportExcel()"><span class="icon">📥</span> Exportar Excel</div>
+  </nav>
+
+  <main class="main">
+
+    <!-- DASHBOARD -->
+    <div class="view active" id="view-dashboard">
+      <div class="section-header">
+        <div class="section-title">Dashboard <span>General</span></div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card green">
+          <div class="stat-label">Total Entradas</div>
+          <div class="stat-value green" id="stat-entradas">0</div>
+          <div class="stat-sub">unidades ingresadas</div>
+        </div>
+        <div class="stat-card red">
+          <div class="stat-label">Total Salidas</div>
+          <div class="stat-value red" id="stat-salidas">0</div>
+          <div class="stat-sub">unidades salidas</div>
+        </div>
+        <div class="stat-card yellow">
+          <div class="stat-label">Movimientos Hoy</div>
+          <div class="stat-value yellow" id="stat-hoy">0</div>
+          <div class="stat-sub">registros del día</div>
+        </div>
+        <div class="stat-card blue">
+          <div class="stat-label">Productos</div>
+          <div class="stat-value blue" id="stat-productos">0</div>
+          <div class="stat-sub">en inventario</div>
+        </div>
+      </div>
+
+      <div class="section-header"><div class="section-title">Últimos <span>Movimientos</span></div></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>Fecha/Hora</th><th>Producto</th><th>Categoría</th><th>Tipo</th><th>Cant.</th><th>Empleado</th>
+          </tr></thead>
+          <tbody id="tbody-recent"></tbody>
+        </table>
+        <div class="empty-state" id="empty-recent" style="display:none">
+          <div class="big">📭</div>
+          <div>No hay movimientos aún</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- REGISTRAR -->
+    <div class="view" id="view-registrar">
+      <div class="section-header">
+        <div class="section-title">Registrar <span>Movimiento</span></div>
+      </div>
+      <div class="form-card">
+        <div class="form-title">📝 Nuevo Movimiento de Inventario</div>
+        <div class="form-grid">
+          <div class="form-group" style="grid-column:1/-1">
+            <label>Tipo de Movimiento</label>
+            <div class="tipo-btns">
+              <button class="tipo-btn entrada active" onclick="setTipo('entrada')">⬆️ ENTRADA</button>
+              <button class="tipo-btn salida" onclick="setTipo('salida')">⬇️ SALIDA</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Producto</label>
+            <select class="form-control" id="inp-producto">
+              <option value="">— Seleccionar —</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Cantidad</label>
+            <input type="number" class="form-control" id="inp-cantidad" min="1" placeholder="Ej: 10">
+          </div>
+          <div class="form-group">
+            <label>Nombre del Empleado</label>
+            <input type="text" class="form-control" id="inp-empleado" placeholder="Tu nombre">
+          </div>
+          <div class="form-group">
+            <label>Observaciones (opcional)</label>
+            <input type="text" class="form-control" id="inp-obs" placeholder="Motivo, proveedor...">
+          </div>
+        </div>
+        <button class="btn-submit" onclick="registrar()">✅ Registrar Movimiento</button>
+      </div>
+    </div>
+
+    <!-- HISTORIAL -->
+    <div class="view" id="view-historial">
+      <div class="section-header">
+        <div class="section-title">Historial <span>Completo</span></div>
+      </div>
+      <div class="table-wrap">
+        <div class="table-toolbar">
+          <input class="search-input" type="text" placeholder="🔍 Buscar producto o empleado..." oninput="filtrarHistorial(this.value)">
+          <button class="filter-btn active" onclick="filtrarTipo('todos',this)">Todos</button>
+          <button class="filter-btn" onclick="filtrarTipo('entrada',this)">Entradas</button>
+          <button class="filter-btn" onclick="filtrarTipo('salida',this)">Salidas</button>
+          <button class="btn-export ml-auto" onclick="exportExcel()">📥 Exportar Excel</button>
+        </div>
+        <table>
+          <thead><tr>
+            <th>Fecha</th><th>Hora</th><th>Producto</th><th>Categoría</th><th>Tipo</th><th>Cant.</th><th>Empleado</th><th>Obs.</th><th></th>
+          </tr></thead>
+          <tbody id="tbody-hist"></tbody>
+        </table>
+        <div class="empty-state" id="empty-hist">
+          <div class="big">📭</div>
+          <div>No hay movimientos registrados</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STOCK -->
+    <div class="view" id="view-stock">
+      <div class="section-header">
+        <div class="section-title">Stock <span>Actual</span></div>
+        <button class="btn-export" onclick="exportExcel()">📥 Exportar</button>
+      </div>
+      <div class="stock-grid" id="stock-grid"></div>
+    </div>
+
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── PRODUCTOS ───────────────────────────────────────
+const CATALOGO = [
+  // COMIDA
+  {id:'panceta',    nombre:'Panceta - de 700 gr',     cat:'Comida'},
+  {id:'chorizo',    nombre:'Chorizo ó longaniza',      cat:'Comida'},
+  {id:'pan_hamb',   nombre:'Pan hamburguesa',          cat:'Comida'},
+  {id:'bollos',     nombre:'Bollos',                   cat:'Comida'},
+  {id:'arepas',     nombre:'Arepas',                   cat:'Comida'},
+  {id:'costilla_c', nombre:'Costilla de cerdo',        cat:'Comida'},
+  {id:'lomo_c',     nombre:'Lomo de cerdo',            cat:'Comida'},
+  {id:'pechuga',    nombre:'Pechuga',                  cat:'Comida'},
+  {id:'punta_g',    nombre:'Punta gorda - Carne',      cat:'Comida'},
+  {id:'chinchulia', nombre:'Chinchulia',               cat:'Comida'},
+  {id:'costilla_p', nombre:'Costilla para caldo',      cat:'Comida'},
+  {id:'papa_salch', nombre:'Papa francesa salchipapa', cat:'Comida'},
+  {id:'papa_hamb',  nombre:'Papa francesa hamburguesa',cat:'Comida'},
+  {id:'doritos_p',  nombre:'Doritos pequeños',         cat:'Comida'},
+  {id:'doritos_g',  nombre:'Doritos grandes',          cat:'Comida'},
+  {id:'huevos',     nombre:'Huevos',                   cat:'Comida'},
+  {id:'salchichas', nombre:'Salchichas cazadoras',     cat:'Comida'},
+  {id:'tortillas',  nombre:'Tortillas de tacos',       cat:'Comida'},
+  {id:'jl',         nombre:'JL',                       cat:'Comida'},
+  {id:'pan_chuz',   nombre:'Pan para chuzopan',        cat:'Comida'},
+  {id:'mozzarella', nombre:'Queso mozzarella',         cat:'Comida'},
+  // CERVEZAS
+  {id:'aguila_l',   nombre:'Águila light',             cat:'Cerveza'},
+  {id:'aguila_n',   nombre:'Águila negra',             cat:'Cerveza'},
+  {id:'club_col',   nombre:'Club Colombia',            cat:'Cerveza'},
+  {id:'coronita',   nombre:'Coronita',                 cat:'Cerveza'},
+  {id:'poker',      nombre:'Poker',                    cat:'Cerveza'},
+];
+
+// ─── STATE ───────────────────────────────────────────
+let movimientos = JSON.parse(localStorage.getItem('inv_movimientos') || '[]');
+let tipoActual = 'entrada';
+let filtroTipo = 'todos';
+
+function save() { localStorage.setItem('inv_movimientos', JSON.stringify(movimientos)); }
+
+// ─── INIT ─────────────────────────────────────────────
+function init() {
+  // Fecha header
+  const now = new Date();
+  document.getElementById('fecha-header').textContent =
+    now.toLocaleDateString('es-CO', {weekday:'short', day:'numeric', month:'short', year:'numeric'});
+
+  // Poblar select
+  const sel = document.getElementById('inp-producto');
+  ['Comida','Cerveza'].forEach(cat => {
+    const og = document.createElement('optgroup');
+    og.label = cat;
+    CATALOGO.filter(p=>p.cat===cat).forEach(p => {
+      const o = document.createElement('option');
+      o.value = p.id; o.textContent = p.nombre;
+      og.appendChild(o);
+    });
+    sel.appendChild(og);
+  });
+
+  document.getElementById('stat-productos').textContent = CATALOGO.length;
+  renderAll();
+}
+
+// ─── VIEWS ───────────────────────────────────────────
+function showView(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('view-'+name).classList.add('active');
+  event.currentTarget.classList.add('active');
+  renderAll();
+}
+
+// ─── TIPO ─────────────────────────────────────────────
+function setTipo(t) {
+  tipoActual = t;
+  document.querySelectorAll('.tipo-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector('.tipo-btn.'+t).classList.add('active');
+}
+
+// ─── REGISTRAR ───────────────────────────────────────
+function registrar() {
+  const prodId   = document.getElementById('inp-producto').value;
+  const cantidad = parseInt(document.getElementById('inp-cantidad').value);
+  const empleado = document.getElementById('inp-empleado').value.trim();
+  const obs      = document.getElementById('inp-obs').value.trim();
+
+  if (!prodId)        { toast('⚠️ Selecciona un producto', true); return; }
+  if (!cantidad || cantidad < 1) { toast('⚠️ Cantidad inválida', true); return; }
+  if (!empleado)      { toast('⚠️ Ingresa el nombre del empleado', true); return; }
+
+  const prod = CATALOGO.find(p => p.id === prodId);
+  const now  = new Date();
+
+  movimientos.unshift({
+    id: Date.now(),
+    fecha: now.toLocaleDateString('es-CO'),
+    hora:  now.toLocaleTimeString('es-CO', {hour:'2-digit', minute:'2-digit'}),
+    fechaISO: now.toISOString().split('T')[0],
+    prodId, producto: prod.nombre, categoria: prod.cat,
+    tipo: tipoActual, cantidad, empleado, obs
+  });
+  save();
+
+  // Reset
+  document.getElementById('inp-producto').value = '';
+  document.getElementById('inp-cantidad').value  = '';
+  document.getElementById('inp-obs').value        = '';
+
+  toast('✅ Movimiento registrado exitosamente');
+  renderAll();
+}
+
+// ─── RENDER ALL ──────────────────────────────────────
+function renderAll() {
+  renderStats();
+  renderRecent();
+  renderHistorial();
+  renderStock();
+}
+
+function renderStats() {
+  const today = new Date().toISOString().split('T')[0];
+  let ent=0, sal=0, hoy=0;
+  movimientos.forEach(m => {
+    if (m.tipo==='entrada') ent += m.cantidad;
+    else sal += m.cantidad;
+    if (m.fechaISO === today) hoy++;
+  });
+  document.getElementById('stat-entradas').textContent = ent;
+  document.getElementById('stat-salidas').textContent  = sal;
+  document.getElementById('stat-hoy').textContent      = hoy;
+}
+
+function renderRecent() {
+  const tbody = document.getElementById('tbody-recent');
+  const empty = document.getElementById('empty-recent');
+  const recent = movimientos.slice(0,8);
+  tbody.innerHTML = '';
+  if (!recent.length) { empty.style.display='block'; return; }
+  empty.style.display='none';
+  recent.forEach(m => {
+    tbody.innerHTML += `<tr>
+      <td>${m.fecha} ${m.hora}</td>
+      <td class="product-name">${m.producto}</td>
+      <td><span class="tag ${m.categoria.toLowerCase()}">${m.categoria}</span></td>
+      <td><span class="tag ${m.tipo}">${m.tipo.toUpperCase()}</span></td>
+      <td class="${m.tipo==='entrada'?'qty-pos':'qty-neg'}">${m.tipo==='entrada'?'+':'−'}${m.cantidad}</td>
+      <td>${m.empleado}</td>
+    </tr>`;
+  });
+}
+
+function renderHistorial(search='', tipo=filtroTipo) {
+  const tbody = document.getElementById('tbody-hist');
+  const empty = document.getElementById('empty-hist');
+  let data = [...movimientos];
+  if (tipo !== 'todos') data = data.filter(m => m.tipo === tipo);
+  if (search) {
+    const q = search.toLowerCase();
+    data = data.filter(m => m.producto.toLowerCase().includes(q) || m.empleado.toLowerCase().includes(q));
+  }
+  tbody.innerHTML = '';
+  empty.style.display = data.length ? 'none' : 'block';
+  data.forEach(m => {
+    tbody.innerHTML += `<tr>
+      <td>${m.fecha}</td>
+      <td>${m.hora}</td>
+      <td class="product-name">${m.producto}</td>
+      <td><span class="tag ${m.categoria.toLowerCase()}">${m.categoria}</span></td>
+      <td><span class="tag ${m.tipo}">${m.tipo.toUpperCase()}</span></td>
+      <td class="${m.tipo==='entrada'?'qty-pos':'qty-neg'}">${m.tipo==='entrada'?'+':'−'}${m.cantidad}</td>
+      <td>${m.empleado}</td>
+      <td style="color:var(--text2);font-size:0.8rem">${m.obs||'—'}</td>
+      <td><button class="delete-btn" onclick="eliminar(${m.id})">🗑</button></td>
+    </tr>`;
+  });
+}
+
+function renderStock() {
+  const grid = document.getElementById('stock-grid');
+  grid.innerHTML = '';
+  CATALOGO.forEach(prod => {
+    let stock = 0;
+    movimientos.forEach(m => {
+      if (m.prodId === prod.id) stock += m.tipo==='entrada' ? m.cantidad : -m.cantidad;
+    });
+    const cls = stock <= 0 ? 'zero' : stock <= 5 ? 'low' : '';
+    const qtyCls = stock <= 0 ? 'zero' : stock <= 5 ? 'low' : 'ok';
+    const maxStock = Math.max(...CATALOGO.map(p => {
+      let s=0; movimientos.forEach(m=>{if(m.prodId===p.id) s+=m.tipo==='entrada'?m.cantidad:-m.cantidad;}); return s;
+    }), 1);
+    const pct = Math.min(100, Math.round((stock/maxStock)*100));
+    const barColor = stock<=0?'var(--accent2)':stock<=5?'var(--accent3)':'var(--accent)';
+    grid.innerHTML += `<div class="stock-card ${cls}">
+      <div class="stock-name">${prod.nombre}</div>
+      <div class="stock-cat">${prod.cat}</div>
+      <div class="stock-qty ${qtyCls}">${Math.max(0,stock)}</div>
+      <div class="stock-unit">unidades en stock</div>
+      <div class="stock-bar-wrap"><div class="stock-bar" style="width:${pct}%;background:${barColor}"></div></div>
+    </div>`;
+  });
+}
+
+// ─── FILTROS ──────────────────────────────────────────
+function filtrarHistorial(val) {
+  renderHistorial(val, filtroTipo);
+}
+function filtrarTipo(tipo, btn) {
+  filtroTipo = tipo;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderHistorial(document.querySelector('.search-input')?.value || '', tipo);
+}
+function eliminar(id) {
+  if (!confirm('¿Eliminar este movimiento?')) return;
+  movimientos = movimientos.filter(m => m.id !== id);
+  save(); renderAll();
+  toast('🗑 Movimiento eliminado');
+}
+
+// ─── EXPORT EXCEL ─────────────────────────────────────
+function exportExcel() {
+  if (!movimientos.length) { toast('⚠️ No hay datos para exportar', true); return; }
+
+  // Build CSV (opens in Excel)
+  const headers = ['Fecha','Hora','Producto','Categoría','Tipo','Cantidad','Empleado','Observaciones'];
+  const rows = movimientos.map(m => [
+    m.fecha, m.hora, `"${m.producto}"`, m.categoria,
+    m.tipo.toUpperCase(), m.cantidad, `"${m.empleado}"`, `"${m.obs||''}"`
+  ]);
+
+  // Also add stock summary sheet
+  const stockHeaders = ['Producto','Categoría','Stock Actual'];
+  const stockRows = CATALOGO.map(prod => {
+    let s=0; movimientos.forEach(m=>{if(m.prodId===prod.id) s+=m.tipo==='entrada'?m.cantidad:-m.cantidad;});
+    return [`"${prod.nombre}"`, prod.cat, Math.max(0,s)];
+  });
+
+  let csv = 'HISTORIAL DE MOVIMIENTOS\n';
+  csv += headers.join(',') + '\n';
+  rows.forEach(r => { csv += r.join(',') + '\n'; });
+  csv += '\n\nSTOCK ACTUAL\n';
+  csv += stockHeaders.join(',') + '\n';
+  stockRows.forEach(r => { csv += r.join(',') + '\n'; });
+
+  const blob = new Blob(['\uFEFF'+csv], {type:'text/csv;charset=utf-8;'});
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href = url;
+  a.download = `inventario_${new Date().toISOString().split('T')[0]}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+  toast('📥 Archivo exportado — ábrelo con Excel');
+}
+
+// ─── TOAST ────────────────────────────────────────────
+function toast(msg, err=false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast' + (err?' error':'') + ' show';
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+init();
+</script>
+</body>
+</html>
